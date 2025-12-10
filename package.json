@@ -1,0 +1,27 @@
+{
+  "name": "lehrer-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "seed": "ts-node -r dotenv/config prisma/seed.ts"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^8.0.0",
+    "@types/node": "^20.0.0",
+    "dotenv": "^17.2.3",
+    "prisma": "^5.0.0",
+    "ts-node": "^10.9.1",
+    "turbo": "^1.10.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.0.0"
+  }
+}

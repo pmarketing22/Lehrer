@@ -1,0 +1,25 @@
+# Dependências
+node_modules/
+
+# Builds Next.js
+.next/
+apps/web/.next/
+apps/api/dist/
+apps/web/dist/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Ambiente
+.env
+.env.local
+.env.production
+.env.development
+
+# Docker volumes
+postgres_data/
+Docker/data/

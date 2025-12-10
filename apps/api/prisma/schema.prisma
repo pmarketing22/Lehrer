@@ -1,0 +1,255 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  INSTRUCTOR
+  STUDENT
+}
+
+enum LessonStatus {
+  REQUESTED
+  ACCEPTED
+  DECLINED
+  PAID
+  DONE
+  CANCELED
+}
+
+enum VehicleType {
+  A // Moto
+  B // Carro
+  AB // Ambos (para filtro, mas na aula é um ou outro)
+}
+
+enum PaymentMethod {
+  PIX
+  CREDIT_CARD
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum DocumentType {
+  CNH
+  CRLV
+  CERTIFICADO_CURSO
+  ANTECEDENTES_CRIMINAIS
+}
+
+enum DocumentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  auth0Id   String?  @unique
+  password  String
+  name      String
+  role      UserRole
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  instructorProfile InstructorProfile?
+  studentProfile    StudentProfile?
+  notifications     Notification[]
+  sentMessages      Message[]        @relation("SentMessages")
+  receivedMessages  Message[]        @relation("ReceivedMessages")
+
+  @@map("users")
+}
+
+model InstructorProfile {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cpf             String   @unique
+  phone           String
+  gender          String?  // 'M', 'F', 'OTHER'
+  bio             String?
+  avatarUrl       String?
+  rating          Float    @default(0)
+  reviewCount     Int      @default(0)
+  verified        Boolean  @default(false)
+  vehicleType     VehicleType[] // Tipos de veículo que ensina
+  vehicleOwn      Boolean  @default(true) // Se tem veículo próprio
+  hourlyRate      Float    // Preço da hora/aula
+
+  documents       Document[]
+  serviceAreas    ServiceArea[]
+  availability    AvailabilitySlot[]
+  lessons         Lesson[]
+  reviews         Review[]
+  favorites       Favorite[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("instructor_profiles")
+}
+
+model StudentProfile {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cpf             String   @unique
+  phone           String
+  avatarUrl       String?
+  
+  lessons         Lesson[]
+  favorites       Favorite[]
+  reviews         Review[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("student_profiles")
+}
+
+model Document {
+  id              String         @id @default(uuid())
+  instructorId    String
+  instructor      InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  type            DocumentType
+  url             String
+  status          DocumentStatus @default(PENDING)
+  rejectionReason String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@map("documents")
+}
+
+model ServiceArea {
+  id              String            @id @default(uuid())
+  instructorId    String
+  instructor      InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  uf              String
+  city            String
+  neighborhood    String?
+  radiusKm        Int?              @default(0)
+
+  @@map("service_areas")
+}
+
+model AvailabilitySlot {
+  id              String            @id @default(uuid())
+  instructorId    String
+  instructor      InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  dayOfWeek       Int               // 0=Domingo, 1=Segunda, etc.
+  startTime       String            // "08:00"
+  endTime         String            // "18:00"
+  
+  @@map("availability_slots")
+}
+
+model Lesson {
+  id              String            @id @default(uuid())
+  studentId       String
+  student         StudentProfile    @relation(fields: [studentId], references: [id])
+  instructorId    String
+  instructor      InstructorProfile @relation(fields: [instructorId], references: [id])
+  
+  status          LessonStatus      @default(REQUESTED)
+  scheduledAt     DateTime
+  durationMinutes Int               @default(50)
+  price           Float
+  category        VehicleType       // A ou B
+  
+  location        String?           // Endereço de encontro
+  
+  transactions    Transaction[]
+  review          Review?
+
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@map("lessons")
+}
+
+model Transaction {
+  id              String            @id @default(uuid())
+  lessonId        String
+  lesson          Lesson            @relation(fields: [lessonId], references: [id])
+  
+  amount          Float
+  platformFee     Float
+  instructorAmount Float
+  
+  method          PaymentMethod
+  status          TransactionStatus @default(PENDING)
+  externalId      String?           // ID no Abacate Pay
+  
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@map("transactions")
+}
+
+model Review {
+  id              String            @id @default(uuid())
+  lessonId        String            @unique
+  lesson          Lesson            @relation(fields: [lessonId], references: [id])
+  studentId       String
+  student         StudentProfile    @relation(fields: [studentId], references: [id])
+  instructorId    String
+  instructor      InstructorProfile @relation(fields: [instructorId], references: [id])
+  
+  rating          Int               // 1-5
+  comment         String?
+  
+  createdAt       DateTime          @default(now())
+
+  @@map("reviews")
+}
+
+model Favorite {
+  id              String            @id @default(uuid())
+  studentId       String
+  student         StudentProfile    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  instructorId    String
+  instructor      InstructorProfile @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  
+  createdAt       DateTime          @default(now())
+
+  @@unique([studentId, instructorId])
+  @@map("favorites")
+}
+
+model Notification {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  message         String
+  read            Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@map("notifications")
+}
+
+model Message {
+  id              String   @id @default(uuid())
+  senderId        String
+  sender          User     @relation("SentMessages", fields: [senderId], references: [id])
+  receiverId      String
+  receiver        User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  content         String
+  read            Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@map("messages")
+}

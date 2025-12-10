@@ -1,0 +1,7 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "apps/api/Dockerfile"
+
+[deploy]
+startCommand = "npx prisma migrate deploy && node apps/api/dist/main"
+restartPolicyType = "ON_FAILURE"

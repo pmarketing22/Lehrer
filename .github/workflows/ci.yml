@@ -1,0 +1,42 @@
+name: Apps CI
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [18.x]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Lint API
+        run: npm run lint -w apps/api
+
+      - name: Build API
+        run: npm run build -w apps/api
+
+      - name: Lint Web
+        run: npm run lint -w apps/web
+
+      - name: Build Web
+        run: npm run build -w apps/web
